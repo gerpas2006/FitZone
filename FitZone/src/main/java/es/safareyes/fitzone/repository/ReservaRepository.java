@@ -7,6 +7,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
 
 @Repository
@@ -18,6 +19,8 @@ public interface ReservaRepository extends JpaRepository<Reserva, UUID> {
     );
 
     boolean existsBySocioIdAndActividadId(UUID socioId, UUID actividadId);
+
+    List<Reserva> findBySocioIdOrderByActividadFechaHoraAsc(UUID socioId);
 
     @Query("""
             SELECT COUNT(r)

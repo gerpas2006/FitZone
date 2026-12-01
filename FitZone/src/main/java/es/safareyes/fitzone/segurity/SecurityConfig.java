@@ -107,6 +107,12 @@ public class SecurityConfig {
                                 "/api/v1/socio/estado/**"
                         ).hasRole("ADMIN")
 
+                        // Solo el administrador puede listar los usuarios
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/v1/usuario/listar"
+                        ).hasRole("ADMIN")
+
                         .requestMatchers(
                                 HttpMethod.POST,
                                 "/api/v1/acceso/entrada/**",
@@ -158,6 +164,11 @@ public class SecurityConfig {
                         .requestMatchers(
                                 HttpMethod.POST,
                                 "/api/v1/reserva/reservar"
+                        ).hasRole("SOCIO")
+
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/v1/reserva/mis-reservas"
                         ).hasRole("SOCIO")
 
                         .requestMatchers("/api/v1/socio/**")

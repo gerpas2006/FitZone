@@ -22,6 +22,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -67,6 +68,20 @@ public class ReservaService {
         Reserva reservaGuardada = reservaRepository.save(reserva);
 
         return ReservaResponseDto.of(reservaGuardada);
+    }
+
+    public List<ReservaResponseDto> listarMisReservas(Usuario usuario) {
+        Socio socio = socioRepository
+                .findByUsuario_Id(usuario.getId())
+                .orElseThrow(() -> new ElementoNoEncontrado(
+                        "El usuario autenticado no tiene un socio asociado"
+                ));
+
+        return reservaRepository
+                .findBySocioIdOrderByActividadFechaHoraAsc(socio.getId())
+                .stream()
+                .map(ReservaResponseDto::of)
+                .toList();
     }
 
     private void validarSocio(Socio socio) {
