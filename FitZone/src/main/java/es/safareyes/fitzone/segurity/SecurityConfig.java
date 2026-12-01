@@ -157,7 +157,8 @@ public class SecurityConfig {
 
                         .requestMatchers(
                                 HttpMethod.POST,
-                                "/api/v1/reserva/reservar"
+                                "/api/v1/reserva/reservar",
+                                "/api/v1/reserva/mis-reservas"
                         ).hasRole("SOCIO")
 
                         .requestMatchers("/api/v1/socio/**")
