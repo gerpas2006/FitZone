@@ -47,6 +47,38 @@ public interface ActividadRepository extends JpaRepository<Actividad, UUID> {
             @Param("fin") LocalDateTime fin
     );
 
+    /**
+     * Próximas actividades: todas las que empiezan a partir de {@code desde},
+     * ordenadas por fecha. Incluye también las completas (plazasDisponibles = 0).
+     */
+    @Query("""
+        SELECT new es.safareyes.fitzone.dto.ActividadResponseDto(
+            a.id,
+            a.nombre,
+            a.fechaHora,
+            a.duracionMinutos,
+            a.sala,
+            a.aforoMaximo,
+            COUNT(r),
+            a.aforoMaximo - COUNT(r),
+            m.id
+        )
+        FROM Actividad a
+        LEFT JOIN a.reservas r
+        LEFT JOIN a.monitor m
+        WHERE a.fechaHora >= :desde
+        GROUP BY
+            a.id,
+            a.nombre,
+            a.fechaHora,
+            a.duracionMinutos,
+            a.sala,
+            a.aforoMaximo,
+            m.id
+        ORDER BY a.fechaHora
+        """)
+    List<ActividadResponseDto> findProximasActividades(@Param("desde") LocalDateTime desde);
+
     /** Comprueba si ya existe una actividad con ese nombre (el nombre es único en la tabla). */
     boolean existsByNombreIgnoreCase(String nombre);
 }

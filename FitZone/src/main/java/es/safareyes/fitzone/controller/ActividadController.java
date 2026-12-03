@@ -25,6 +25,17 @@ public class ActividadController {
 
     private final ActividadService actividadService;
 
+    /**
+     * Próximas actividades (de ahora en adelante). Pública: no necesita token.
+     */
+    @GetMapping("/proximas")
+    public ResponseEntity<List<ActividadResponseDto>> listarProximasActividades() {
+        return ResponseEntity.ok(actividadService.proximasActividades());
+    }
+
+    /**
+     * Filtra las actividades con plazas libres de un día concreto. Pública.
+     */
     @GetMapping("/disponibles")
     public ResponseEntity<List<ActividadResponseDto>> buscarActividadesDisponibles(
             @RequestParam(required = false) LocalDate fecha,

@@ -86,6 +86,7 @@ public class SecurityConfig {
                         .requestMatchers(
                                 HttpMethod.GET,
                                 "/api/v1/actividad/disponibles",
+                                "/api/v1/actividad/proximas",
                                 "/api/v1/plan/lista/planes"
                         ).permitAll()
 

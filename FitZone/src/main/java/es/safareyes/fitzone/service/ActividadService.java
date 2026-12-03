@@ -47,6 +47,15 @@ public class ActividadService {
     }
 
     /**
+     * Lista las próximas actividades (desde ahora en adelante), ordenadas por fecha.
+     * Es pública: la usan la página pública y el resto de pantallas como listado por defecto.
+     * Si no hay ninguna devuelve una lista vacía (no es un error).
+     */
+    public List<ActividadResponseDto> proximasActividades() {
+        return actividadRepository.findProximasActividades(LocalDateTime.now());
+    }
+
+    /**
      * Crea una actividad nueva (solo administrador).
      *
      * - El monitor tiene que existir (404 si no).
