@@ -1,5 +1,6 @@
 package es.safareyes.fitzone.service;
 
+import es.safareyes.fitzone.dto.MiPerfilEditarDto;
 import es.safareyes.fitzone.dto.SocioEditarDto;
 import es.safareyes.fitzone.dto.SocioFIltradoDto;
 import es.safareyes.fitzone.dto.SocioMorosoResponseDto;
@@ -82,6 +83,47 @@ public class SocioService {
                 .orElseThrow(() -> new ElementoNoEncontrado(
                         "No se ha encontrado la ficha del socio asociado a este usuario"
                 ));
+    }
+
+    /**
+     * El socio que ha iniciado sesión edita sus propios datos.
+     * Solo puede cambiar nombre, apellidos, email, teléfono y matrícula (no el DNI ni el plan).
+     */
+    @Transactional
+    public Socio editarMiPerfil(UUID usuarioId, MiPerfilEditarDto datos) {
+        Socio socio = buscarPerfilPorUsuario(usuarioId);
+        UUID socioId = socio.getId();
+
+        String email = datos.email().trim();
+        if (socioRepository.existsByEmailIgnoreCaseAndIdNot(email, socioId)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "El email ya está registrado");
+        }
+
+        String telefono = datos.telefono().trim();
+        if (socioRepository.existsByTelefonoAndIdNot(telefono, socioId)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "El teléfono ya está registrado");
+        }
+
+        String matricula = datos.matricula() == null || datos.matricula().isBlank()
+                ? null
+                : datos.matricula().trim().toUpperCase();
+        if (matricula != null) {
+            // Los planes básicos no incluyen parking, así que no admiten matrícula.
+            if (socio.getPlan().getTipoPlan() == TipoPlan.BASICO) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Tu plan no incluye matrícula");
+            }
+            if (socioRepository.existsByMatriculaAndIdNot(matricula, socioId)) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "La matrícula ya está registrada");
+            }
+        }
+
+        socio.getUsuario().setNombre(datos.nombre().trim());
+        socio.getUsuario().setApellidos(datos.apellidos().trim());
+        socio.setEmail(email);
+        socio.setTelefono(telefono);
+        socio.setMatricula(matricula);
+
+        return socioRepository.save(socio);
     }
 
     @Transactional

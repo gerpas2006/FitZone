@@ -143,6 +143,12 @@ public class SecurityConfig {
                                 "/api/v1/socio/cuotas/pendientes"
                         ).hasAnyRole("ADMIN", "RECEPCION")
 
+                        // El socio edita sus propios datos (se identifica por el token)
+                        .requestMatchers(
+                                HttpMethod.PUT,
+                                "/api/v1/socio/mi-perfil"
+                        ).hasRole("SOCIO")
+
                         // SOCIO solo puede ver lo suyo (se comprueba en SocioService)
                         .requestMatchers(
                                 HttpMethod.GET,

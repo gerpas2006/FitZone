@@ -34,6 +34,16 @@ public class SocioController {
         return ResponseEntity.ok(SocioPerfilResponseDto.of(socio));
     }
 
+    /** El socio que ha iniciado sesión edita sus propios datos. */
+    @PutMapping("/mi-perfil")
+    public ResponseEntity<SocioPerfilResponseDto> editarMiPerfil(
+            @AuthenticationPrincipal Usuario usuario,
+            @Valid @RequestBody MiPerfilEditarDto datos
+    ) {
+        Socio socio = socioService.editarMiPerfil(usuario.getId(), datos);
+        return ResponseEntity.ok(SocioPerfilResponseDto.of(socio));
+    }
+
     @GetMapping("/buscar/dni/{dni}")
     public ResponseEntity<SocioResponseDto> buscarPorDni(@PathVariable String dni){
             return ResponseEntity.ok(SocioResponseDto.of(socioService.findByDni(dni)));
