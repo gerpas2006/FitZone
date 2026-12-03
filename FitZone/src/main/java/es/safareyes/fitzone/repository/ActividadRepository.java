@@ -46,4 +46,7 @@ public interface ActividadRepository extends JpaRepository<Actividad, UUID> {
             @Param("inicio") LocalDateTime inicio,
             @Param("fin") LocalDateTime fin
     );
+
+    /** Comprueba si ya existe una actividad con ese nombre (el nombre es único en la tabla). */
+    boolean existsByNombreIgnoreCase(String nombre);
 }

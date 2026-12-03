@@ -171,8 +171,21 @@ public class SecurityConfig {
                                 "/api/v1/reserva/mis-reservas"
                         ).hasRole("SOCIO")
 
+                        // Cancelar (borrar) una reserva propia
+                        .requestMatchers(
+                                HttpMethod.DELETE,
+                                "/api/v1/reserva/*"
+                        ).hasRole("SOCIO")
+
                         .requestMatchers("/api/v1/socio/**")
                         .hasAnyRole("ADMIN", "RECEPCION")
+
+                        // Solo el administrador crea actividades
+                        // (va antes de la regla general de /actividad/**)
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/v1/actividad/crear"
+                        ).hasRole("ADMIN")
 
                         .requestMatchers("/api/v1/actividad/**")
                         .hasAnyRole("ADMIN", "SOCIO")

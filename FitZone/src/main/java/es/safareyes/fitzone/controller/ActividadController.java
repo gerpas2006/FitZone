@@ -1,6 +1,11 @@
 package es.safareyes.fitzone.controller;
 
 import es.safareyes.fitzone.dto.ActividadResponseDto;
+import es.safareyes.fitzone.dto.CrearActividadRequest;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import es.safareyes.fitzone.service.ActividadService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -30,5 +35,18 @@ public class ActividadController {
         }
         LocalDate dia = fecha != null ? fecha : fechaHora.toLocalDate();
         return ResponseEntity.ok(actividadService.actividadesDelDia(dia));
+    }
+
+    /**
+     * Crea una actividad nueva. Solo ADMIN (ver SecurityConfig).
+     * Devuelve 201 Created con la actividad creada.
+     */
+    @PostMapping("/crear")
+    public ResponseEntity<ActividadResponseDto> crearActividad(
+            @Valid @RequestBody CrearActividadRequest request
+    ) {
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(actividadService.crearActividad(request));
     }
 }
