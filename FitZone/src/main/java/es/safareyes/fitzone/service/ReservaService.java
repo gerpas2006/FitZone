@@ -1,5 +1,7 @@
 package es.safareyes.fitzone.service;
 
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Page;
 import es.safareyes.fitzone.dto.CrearReservaRequest;
 import es.safareyes.fitzone.dto.ReservaResponseDto;
 import es.safareyes.fitzone.model.Actividad;
@@ -23,6 +25,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -79,6 +82,63 @@ public class ReservaService {
         Reserva reservaGuardada = reservaRepository.save(reserva);
 
         return ReservaResponseDto.of(reservaGuardada);
+    }
+
+    // @Transactional mantiene abierta la sesión de Hibernate mientras se crean los DTO:
+    // con spring.jpa.open-in-view=false, reserva.getActividad() es un proxy LAZY y sin
+    // transacción lanza LazyInitializationException (error 500).
+    @Transactional
+    public Page<ReservaResponseDto> listarMisReservas(Usuario usuario, Pageable pageable) {
+        Socio socio = socioRepository
+                .findByUsuario_Id(usuario.getId())
+                .orElseThrow(() -> new ElementoNoEncontrado(
+                        "El usuario autenticado no tiene un socio asociado"
+                ));
+
+        return reservaRepository
+                .findBySocioIdOrderByActividadFechaHoraDesc(socio.getId(), pageable)
+                .map(ReservaResponseDto::of);
+    }
+
+    /**
+     * Cancela una reserva del socio autenticado (el socio se quita de la actividad).
+     *
+     * Reglas:
+     * - La reserva tiene que existir (404 si no).
+     * - Solo puede cancelarla el socio que la hizo (403 si es de otro socio).
+     * - Solo se pueden cancelar actividades que todavía no han empezado (422 si ya pasó).
+     *
+     * Al borrar la reserva, la plaza vuelve a quedar libre, porque las plazas
+     * disponibles se calculan contando las reservas de la actividad.
+     */
+    @Transactional
+    public void cancelarReserva(Usuario usuario, UUID reservaId) {
+        Socio socio = socioRepository
+                .findByUsuario_Id(usuario.getId())
+                .orElseThrow(() -> new ElementoNoEncontrado(
+                        "El usuario autenticado no tiene un socio asociado"
+                ));
+
+        Reserva reserva = reservaRepository
+                .findById(reservaId)
+                .orElseThrow(() -> new ElementoNoEncontrado(
+                        "No se ha encontrado la reserva"
+                ));
+
+        // Un socio no puede cancelar reservas de otros socios.
+        if (!reserva.getSocio().getId().equals(socio.getId())) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "No puedes cancelar una reserva de otro socio"
+            );
+        }
+
+        // No tiene sentido cancelar una actividad que ya ha empezado o terminado.
+        if (!reserva.getActividad().getFechaHora().isAfter(LocalDateTime.now())) {
+            rechazar("No se puede cancelar una actividad que ya ha empezado");
+        }
+
+        reservaRepository.delete(reserva);
     }
 
     private void validarSocio(Socio socio) {

@@ -86,6 +86,7 @@ public class SecurityConfig {
                         .requestMatchers(
                                 HttpMethod.GET,
                                 "/api/v1/actividad/disponibles",
+                                "/api/v1/actividad/proximas",
                                 "/api/v1/plan/lista/planes"
                         ).permitAll()
 
@@ -105,6 +106,12 @@ public class SecurityConfig {
                         .requestMatchers(
                                 HttpMethod.PATCH,
                                 "/api/v1/socio/estado/**"
+                        ).hasRole("ADMIN")
+
+                        // Solo el administrador puede listar los usuarios
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/v1/usuario/listar"
                         ).hasRole("ADMIN")
 
                         .requestMatchers(
@@ -137,6 +144,12 @@ public class SecurityConfig {
                                 "/api/v1/socio/cuotas/pendientes"
                         ).hasAnyRole("ADMIN", "RECEPCION")
 
+                        // El socio edita sus propios datos (se identifica por el token)
+                        .requestMatchers(
+                                HttpMethod.PUT,
+                                "/api/v1/socio/mi-perfil"
+                        ).hasRole("SOCIO")
+
                         // SOCIO solo puede ver lo suyo (se comprueba en SocioService)
                         .requestMatchers(
                                 HttpMethod.GET,
@@ -161,8 +174,26 @@ public class SecurityConfig {
                                 "/api/v1/reserva/mis-reservas"
                         ).hasRole("SOCIO")
 
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/v1/reserva/mis-reservas"
+                        ).hasRole("SOCIO")
+
+                        // Cancelar (borrar) una reserva propia
+                        .requestMatchers(
+                                HttpMethod.DELETE,
+                                "/api/v1/reserva/*"
+                        ).hasRole("SOCIO")
+
                         .requestMatchers("/api/v1/socio/**")
                         .hasAnyRole("ADMIN", "RECEPCION")
+
+                        // Solo el administrador crea actividades
+                        // (va antes de la regla general de /actividad/**)
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/v1/actividad/crear"
+                        ).hasRole("ADMIN")
 
                         .requestMatchers("/api/v1/actividad/**")
                         .hasAnyRole("ADMIN", "SOCIO")

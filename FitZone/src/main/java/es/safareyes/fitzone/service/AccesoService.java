@@ -1,5 +1,6 @@
 package es.safareyes.fitzone.service;
 
+import org.springframework.data.domain.Page;
 import es.safareyes.fitzone.dto.AccesoResponseDto;
 import es.safareyes.fitzone.dto.AforoResponseDto;
 import es.safareyes.fitzone.exception.ElementoNoEncontrado;
@@ -131,21 +132,18 @@ public class AccesoService {
         return new AforoResponseDto(aforoActual(), AFORO_MAXIMO);
     }
 
-    public List<Acceso> obtenerSociosDentro() {
+    public Page<Acceso> obtenerSociosDentro(Pageable pageable) {
         LocalDate hoy = LocalDate.now();
 
         return accesoRepository.findSociosDentro(
                 hoy.atStartOfDay(),
-                hoy.plusDays(1).atStartOfDay()
+                hoy.plusDays(1).atStartOfDay(),
+                pageable
         );
     }
 
-    public List<Acceso> obtenerAccesosRecientes(Pageable pageable) {
-        List<Acceso> lista = accesoRepository.findByOrderByFechaHoraEntradaDesc(pageable);
-        if (lista.isEmpty()) {
-            throw new ElementoNoEncontrado("No hay accesos recientes");
-        }
-        return lista;
+    public Page<Acceso> obtenerAccesosRecientes(Pageable pageable) {
+        return accesoRepository.findByOrderByFechaHoraEntradaDesc(pageable);
     }
 
     private String normalizarDni(String dni) {

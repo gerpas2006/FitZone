@@ -1,5 +1,6 @@
 package es.safareyes.fitzone.repository;
 
+import org.springframework.data.domain.Page;
 import es.safareyes.fitzone.model.Acceso;
 import es.safareyes.fitzone.model.Socio;
 import org.springframework.data.domain.Pageable;
@@ -51,7 +52,7 @@ public interface AccesoRepository extends JpaRepository<Acceso, UUID> {
 
     boolean existsBySocioAndResultadoTrueAndFechaHoraSalidaIsNull(Socio socio);
 
-    @Query("""
+    @Query(value = """
         SELECT a
         FROM Acceso a
         JOIN FETCH a.socio s
@@ -61,14 +62,23 @@ public interface AccesoRepository extends JpaRepository<Acceso, UUID> {
           AND a.fechaHoraEntrada >= :inicio
           AND a.fechaHoraEntrada < :fin
         ORDER BY a.fechaHoraEntrada ASC
+        """,
+        countQuery = """
+        SELECT COUNT(a)
+        FROM Acceso a
+        WHERE a.resultado = true
+          AND a.fechaHoraSalida IS NULL
+          AND a.fechaHoraEntrada >= :inicio
+          AND a.fechaHoraEntrada < :fin
         """)
-    List<Acceso> findSociosDentro(
+    Page<Acceso> findSociosDentro(
             @Param("inicio") LocalDateTime inicio,
-            @Param("fin") LocalDateTime fin
+            @Param("fin") LocalDateTime fin,
+            Pageable pageable
     );
 
     @EntityGraph(attributePaths = {"socio", "socio.usuario"})
-    List<Acceso> findByOrderByFechaHoraEntradaDesc(Pageable pageable);
+    Page<Acceso> findByOrderByFechaHoraEntradaDesc(Pageable pageable);
 
 
 }

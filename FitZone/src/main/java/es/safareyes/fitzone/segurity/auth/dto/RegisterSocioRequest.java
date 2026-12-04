@@ -1,17 +1,17 @@
 package es.safareyes.fitzone.segurity.auth.dto;
 
 import es.safareyes.fitzone.validation.DniValido;
-import es.safareyes.fitzone.validation.FieldsValueMatch;
 import es.safareyes.fitzone.validation.MatriculaValida;
 import jakarta.validation.constraints.*;
 
 import java.util.UUID;
 
-@FieldsValueMatch(
-        field = "password",
-        fieldMatch = "verifyPassword",
-        message = "Los valores de password y verifyPassword no coinciden"
-)
+/**
+ * Datos para registrar un socio (lo hacen recepción o el administrador).
+ *
+ * No lleva contraseña: el backend genera una aleatoria y se la envía al socio
+ * por correo, así el personal de recepción nunca la conoce.
+ */
 public record RegisterSocioRequest(
 
         @NotBlank(message = "El nombre es obligatorio")
@@ -22,16 +22,6 @@ public record RegisterSocioRequest(
 
         @NotBlank(message = "El nombre de usuario es obligatorio")
         String username,
-
-        @NotBlank(message = "La contraseña es obligatoria")
-        @Size(
-                min = 8,
-                message = "La contraseña debe tener al menos 8 caracteres"
-        )
-        String password,
-
-        @NotBlank(message = "Debes confirmar la contraseña")
-        String verifyPassword,
 
         @NotBlank(message = "El DNI es obligatorio")
         @DniValido

@@ -60,17 +60,12 @@ public interface CuotaRepository extends JpaRepository<Cuota, UUID> {
 
 
     @EntityGraph(attributePaths = {"socio", "socio.usuario", "plan"})
-    List<Cuota> findBySocio_Usuario_Id(UUID usuarioId);
+    Page<Cuota> findBySocio_Usuario_Id(UUID usuarioId, Pageable pageable);
 
-    @Query("""
-    SELECT c
-    FROM Cuota c
-    JOIN FETCH c.socio s
-    JOIN FETCH s.usuario
-    JOIN FETCH c.plan
-    ORDER BY c.anio DESC, c.mes DESC
-    """)
-    List<Cuota> findAllWithSocioAndPlan();
+    /** Todas las cuotas con su socio y su plan (el orden lo pone el Pageable). */
+    @EntityGraph(attributePaths = {"socio", "socio.usuario", "plan"})
+    @Override
+    Page<Cuota> findAll(Pageable pageable);
 
     Optional<Cuota> findBySocioIdAndMesAndAnio(
             UUID socioId,
@@ -79,7 +74,7 @@ public interface CuotaRepository extends JpaRepository<Cuota, UUID> {
     );
 
     @EntityGraph(attributePaths = {"socio", "socio.usuario", "plan"})
-    List<Cuota> findBySocio_Usuario_NombreIgnoreCase(String nombre);
+    Page<Cuota> findBySocio_Usuario_NombreIgnoreCase(String nombre, Pageable pageable);
 
     @Query("""
     SELECT c

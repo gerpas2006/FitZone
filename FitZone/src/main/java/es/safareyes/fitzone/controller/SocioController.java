@@ -34,21 +34,29 @@ public class SocioController {
         return ResponseEntity.ok(SocioPerfilResponseDto.of(socio));
     }
 
+    /** El socio que ha iniciado sesión edita sus propios datos. */
+    @PutMapping("/mi-perfil")
+    public ResponseEntity<SocioPerfilResponseDto> editarMiPerfil(
+            @AuthenticationPrincipal Usuario usuario,
+            @Valid @RequestBody MiPerfilEditarDto datos
+    ) {
+        Socio socio = socioService.editarMiPerfil(usuario.getId(), datos);
+        return ResponseEntity.ok(SocioPerfilResponseDto.of(socio));
+    }
+
     @GetMapping("/buscar/dni/{dni}")
     public ResponseEntity<SocioResponseDto> buscarPorDni(@PathVariable String dni){
             return ResponseEntity.ok(SocioResponseDto.of(socioService.findByDni(dni)));
     }
 
     @GetMapping("/buscar/nombre/{nombre}")
-    public ResponseEntity<List<SocioResponseDto>> buscarPorNombre(
-            @PathVariable String nombre
+    public ResponseEntity<Page<SocioResponseDto>> buscarPorNombre(
+            @PathVariable String nombre,
+            @PageableDefault(size = 10) Pageable pageable
     ) {
-        List<SocioResponseDto> socios = socioService.buscarSocioPorNombre(nombre)
-                .stream()
-                .map(SocioResponseDto::of)
-                .toList();
-
-        return ResponseEntity.ok(socios);
+        return ResponseEntity.ok(
+                socioService.buscarSocioPorNombre(nombre, pageable).map(SocioResponseDto::of)
+        );
     }
 
 
@@ -119,19 +127,21 @@ public class SocioController {
     }
 
     @GetMapping("/cuotas/pendientes")
-    public ResponseEntity<List<SocioMorosoResponseDto>> listaMorosos(
+    public ResponseEntity<Page<SocioMorosoResponseDto>> listaMorosos(
             @RequestParam Integer mes,
-            @RequestParam Integer anio
+            @RequestParam Integer anio,
+            @PageableDefault(size = 10) Pageable pageable
     ) {
         return ResponseEntity.ok(
-                socioService.obtenerSociosMorosos(mes, anio)
+                socioService.obtenerSociosMorosos(mes, anio, pageable)
         );
     }
 
     @GetMapping("/listar")
-    public ResponseEntity<List<SocioResponseDto>> listarSocios(){
-        return ResponseEntity.ok(socioService.findAll().stream()
-                .map(SocioResponseDto::of).toList());
+    public ResponseEntity<Page<SocioResponseDto>> listarSocios(
+            @PageableDefault(size = 10, sort = "fechaAlta", direction = Sort.Direction.ASC) Pageable pageable
+    ) {
+        return ResponseEntity.ok(socioService.findAll(pageable).map(SocioResponseDto::of));
     }
 
 

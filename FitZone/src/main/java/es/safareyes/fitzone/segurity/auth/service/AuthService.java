@@ -1,5 +1,8 @@
 package es.safareyes.fitzone.segurity.auth.service;
 
+import es.safareyes.fitzone.segurity.password.GeneradorPassword;
+import es.safareyes.fitzone.service.EmailService;
+import org.springframework.mail.MailException;
 import es.safareyes.fitzone.exception.ElementoNoEncontrado;
 import es.safareyes.fitzone.model.Cuota;
 import es.safareyes.fitzone.model.Estado;
@@ -41,7 +44,17 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
     private final JwtAccessTokenService jwtService;
+    private final GeneradorPassword generadorPassword;
+    private final EmailService emailService;
 
+    /**
+     * Registra un socio con su usuario y le genera la cuota del mes actual.
+     *
+     * La contraseña no la escribe recepción: se genera aleatoriamente y se envía
+     * al email del socio. Si el correo no se puede enviar, se lanza una excepción y,
+     * gracias a @Transactional, se deshace todo el registro (si no, el socio quedaría
+     * creado con una contraseña que nadie conoce).
+     */
     @Transactional
     public Usuario registerSocio(RegisterSocioRequest request) {
         validarUsernameDisponible(request.username());
@@ -97,11 +110,14 @@ public class AuthService {
         // Se guarda el socio antes de crear la cuenta asociada.
         socioRepository.save(socio);
 
+        // Contraseña aleatoria: en la base de datos solo se guarda cifrada
+        String passwordGenerada = generadorPassword.generar();
+
         Usuario usuario = Usuario.builder()
                 .nombre(request.nombre())
                 .apellidos(request.apellidos())
                 .username(request.username())
-                .password(passwordEncoder.encode(request.password()))
+                .password(passwordEncoder.encode(passwordGenerada))
                 .rol(Rol.SOCIO)
                 .socio(socio)
                 .build();
@@ -119,6 +135,23 @@ public class AuthService {
         cuota.setSocio(socio);
         cuota.setPlan(plan);
         cuotaRepository.save(cuota);
+
+        // Se envía la contraseña en claro al socio (es la única vez que se conoce)
+        try {
+            emailService.enviarCredenciales(
+                    socio.getEmail(),
+                    usuarioRegistrado.getNombre(),
+                    usuarioRegistrado.getUsername(),
+                    passwordGenerada
+            );
+        } catch (MailException e) {
+            // La excepción hace rollback de la transacción: el socio no se guarda
+            throw new ResponseStatusException(
+                    HttpStatus.SERVICE_UNAVAILABLE,
+                    "No se ha podido enviar el correo con la contraseña, el socio no se ha registrado. "
+                            + "Revisa el email o la configuración del correo e inténtalo de nuevo."
+            );
+        }
 
         return usuarioRegistrado;
     }

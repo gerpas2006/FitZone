@@ -1,5 +1,6 @@
 package es.safareyes.fitzone.service;
 
+import es.safareyes.fitzone.dto.MiPerfilEditarDto;
 import es.safareyes.fitzone.dto.SocioEditarDto;
 import es.safareyes.fitzone.dto.SocioFIltradoDto;
 import es.safareyes.fitzone.dto.SocioMorosoResponseDto;
@@ -32,12 +33,8 @@ public class SocioService {
     private final PlanRepository planRepository;
     private final CuotaRepository cuotaRepository;
 
-    public List<Socio> findAll(){
-        List<Socio> lista = socioRepository.findAll();
-        if (lista.isEmpty()){
-            throw new ElementoNoEncontrado("No hay socios registrados");
-        }
-        return lista;
+    public Page<Socio> findAll(Pageable pageable) {
+        return socioRepository.findAll(pageable);
     }
 
 
@@ -64,12 +61,8 @@ public class SocioService {
     }
 
 
-    public List<Socio> buscarSocioPorNombre(String nombre){
-        List<Socio> listaSocios = socioRepository.findByUsuario_NombreContainingIgnoreCase(nombre);
-        if (listaSocios.isEmpty()){
-            throw new ElementoNoEncontrado("No se han encontrado socios con ese nombre");
-        }
-        return listaSocios;
+    public Page<Socio> buscarSocioPorNombre(String nombre, Pageable pageable) {
+        return socioRepository.findByUsuario_NombreContainingIgnoreCase(nombre, pageable);
     }
 
     public Socio buscarFichaSocio(UUID id){
@@ -82,6 +75,47 @@ public class SocioService {
                 .orElseThrow(() -> new ElementoNoEncontrado(
                         "No se ha encontrado la ficha del socio asociado a este usuario"
                 ));
+    }
+
+    /**
+     * El socio que ha iniciado sesión edita sus propios datos.
+     * Solo puede cambiar nombre, apellidos, email, teléfono y matrícula (no el DNI ni el plan).
+     */
+    @Transactional
+    public Socio editarMiPerfil(UUID usuarioId, MiPerfilEditarDto datos) {
+        Socio socio = buscarPerfilPorUsuario(usuarioId);
+        UUID socioId = socio.getId();
+
+        String email = datos.email().trim();
+        if (socioRepository.existsByEmailIgnoreCaseAndIdNot(email, socioId)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "El email ya está registrado");
+        }
+
+        String telefono = datos.telefono().trim();
+        if (socioRepository.existsByTelefonoAndIdNot(telefono, socioId)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "El teléfono ya está registrado");
+        }
+
+        String matricula = datos.matricula() == null || datos.matricula().isBlank()
+                ? null
+                : datos.matricula().trim().toUpperCase();
+        if (matricula != null) {
+            // Los planes básicos no incluyen parking, así que no admiten matrícula.
+            if (socio.getPlan().getTipoPlan() == TipoPlan.BASICO) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Tu plan no incluye matrícula");
+            }
+            if (socioRepository.existsByMatriculaAndIdNot(matricula, socioId)) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "La matrícula ya está registrada");
+            }
+        }
+
+        socio.getUsuario().setNombre(datos.nombre().trim());
+        socio.getUsuario().setApellidos(datos.apellidos().trim());
+        socio.setEmail(email);
+        socio.setTelefono(telefono);
+        socio.setMatricula(matricula);
+
+        return socioRepository.save(socio);
     }
 
     @Transactional
@@ -174,23 +208,20 @@ public class SocioService {
         return cuotaRepository.findBySocio_Id(socioId, pageable);
     }
 
-    public List<SocioMorosoResponseDto> obtenerSociosMorosos(
+    /**
+     * Socios con la cuota de ese mes pendiente, paginados.
+     * @Transactional: el DTO lee las cuotas del socio (LAZY), así que hay que
+     * convertirlo con la sesión de Hibernate abierta.
+     */
+    @Transactional
+    public Page<SocioMorosoResponseDto> obtenerSociosMorosos(
             Integer mes,
-            Integer anio
+            Integer anio,
+            Pageable pageable
     ) {
-        List<SocioMorosoResponseDto> listaMorosos = socioRepository
-                .findSociosConCuotaPendiente(mes, anio)
-                .stream()
-                .map(SocioMorosoResponseDto::of)
-                .toList();
-
-        if (listaMorosos.isEmpty()) {
-            throw new ElementoNoEncontrado(
-                    "Muy bien, no hay morosos a la vista"
-            );
-        }
-
-        return listaMorosos;
+        return socioRepository
+                .findSociosConCuotaPendiente(mes, anio, pageable)
+                .map(SocioMorosoResponseDto::of);
     }
 
 
