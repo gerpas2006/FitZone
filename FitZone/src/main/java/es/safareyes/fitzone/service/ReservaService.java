@@ -37,6 +37,17 @@ public class ReservaService {
     private final CuotaRepository cuotaRepository;
 
     @Transactional
+    public List<ReservaResponseDto> listarMisReservas(Usuario usuario) {
+        return reservaRepository
+                .findBySocio_Usuario_IdOrderByActividad_FechaHoraAsc(
+                        usuario.getId()
+                )
+                .stream()
+                .map(ReservaResponseDto::of)
+                .toList();
+    }
+
+    @Transactional
     public ReservaResponseDto crearReserva(
             Usuario usuario,
             CrearReservaRequest request

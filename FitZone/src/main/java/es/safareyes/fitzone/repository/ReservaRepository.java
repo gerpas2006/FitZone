@@ -4,6 +4,7 @@ import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Page;
 import es.safareyes.fitzone.model.Reserva;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -15,6 +16,11 @@ import java.util.UUID;
 
 @Repository
 public interface ReservaRepository extends JpaRepository<Reserva, UUID> {
+
+    @EntityGraph(attributePaths = {"socio", "actividad"})
+    List<Reserva> findBySocio_Usuario_IdOrderByActividad_FechaHoraAsc(
+            UUID usuarioId
+    );
 
     long countBySocioIdAndActividadFechaHoraAfter(
             UUID socioId,
@@ -35,6 +41,4 @@ public interface ReservaRepository extends JpaRepository<Reserva, UUID> {
     long contarAforoActual(
             @Param("actividadId") UUID actividadId
     );
-
-    
 }

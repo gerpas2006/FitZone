@@ -5,7 +5,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Page;
 import es.safareyes.fitzone.dto.CrearReservaRequest;
 import es.safareyes.fitzone.dto.ReservaResponseDto;
-import es.safareyes.fitzone.model.Reserva;
 import es.safareyes.fitzone.model.Usuario;
 import es.safareyes.fitzone.service.ReservaService;
 import jakarta.validation.Valid;
@@ -30,6 +29,13 @@ import java.util.UUID;
 public class ReservaController {
 
     private final ReservaService reservaService;
+
+    @GetMapping("/mis-reservas")
+    public ResponseEntity<List<ReservaResponseDto>> listarMisReservas(
+            @AuthenticationPrincipal Usuario usuario
+    ) {
+        return ResponseEntity.ok(reservaService.listarMisReservas(usuario));
+    }
 
     @PostMapping("/reservar")
     public ResponseEntity<ReservaResponseDto> crearReserva(
