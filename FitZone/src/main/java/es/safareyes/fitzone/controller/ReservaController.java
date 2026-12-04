@@ -20,7 +20,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -29,13 +28,6 @@ import java.util.UUID;
 public class ReservaController {
 
     private final ReservaService reservaService;
-
-    @GetMapping("/mis-reservas")
-    public ResponseEntity<List<ReservaResponseDto>> listarMisReservas(
-            @AuthenticationPrincipal Usuario usuario
-    ) {
-        return ResponseEntity.ok(reservaService.listarMisReservas(usuario));
-    }
 
     @PostMapping("/reservar")
     public ResponseEntity<ReservaResponseDto> crearReserva(

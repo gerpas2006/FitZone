@@ -24,7 +24,6 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -35,17 +34,6 @@ public class ReservaService {
     private final SocioRepository socioRepository;
     private final ActividadRepository actividadRepository;
     private final CuotaRepository cuotaRepository;
-
-    @Transactional
-    public List<ReservaResponseDto> listarMisReservas(Usuario usuario) {
-        return reservaRepository
-                .findBySocio_Usuario_IdOrderByActividad_FechaHoraAsc(
-                        usuario.getId()
-                )
-                .stream()
-                .map(ReservaResponseDto::of)
-                .toList();
-    }
 
     @Transactional
     public ReservaResponseDto crearReserva(
