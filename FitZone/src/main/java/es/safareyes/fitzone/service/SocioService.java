@@ -33,12 +33,8 @@ public class SocioService {
     private final PlanRepository planRepository;
     private final CuotaRepository cuotaRepository;
 
-    public List<Socio> findAll(){
-        List<Socio> lista = socioRepository.findAll();
-        if (lista.isEmpty()){
-            throw new ElementoNoEncontrado("No hay socios registrados");
-        }
-        return lista;
+    public Page<Socio> findAll(Pageable pageable) {
+        return socioRepository.findAll(pageable);
     }
 
 
@@ -65,12 +61,8 @@ public class SocioService {
     }
 
 
-    public List<Socio> buscarSocioPorNombre(String nombre){
-        List<Socio> listaSocios = socioRepository.findByUsuario_NombreContainingIgnoreCase(nombre);
-        if (listaSocios.isEmpty()){
-            throw new ElementoNoEncontrado("No se han encontrado socios con ese nombre");
-        }
-        return listaSocios;
+    public Page<Socio> buscarSocioPorNombre(String nombre, Pageable pageable) {
+        return socioRepository.findByUsuario_NombreContainingIgnoreCase(nombre, pageable);
     }
 
     public Socio buscarFichaSocio(UUID id){
@@ -216,23 +208,20 @@ public class SocioService {
         return cuotaRepository.findBySocio_Id(socioId, pageable);
     }
 
-    public List<SocioMorosoResponseDto> obtenerSociosMorosos(
+    /**
+     * Socios con la cuota de ese mes pendiente, paginados.
+     * @Transactional: el DTO lee las cuotas del socio (LAZY), así que hay que
+     * convertirlo con la sesión de Hibernate abierta.
+     */
+    @Transactional
+    public Page<SocioMorosoResponseDto> obtenerSociosMorosos(
             Integer mes,
-            Integer anio
+            Integer anio,
+            Pageable pageable
     ) {
-        List<SocioMorosoResponseDto> listaMorosos = socioRepository
-                .findSociosConCuotaPendiente(mes, anio)
-                .stream()
-                .map(SocioMorosoResponseDto::of)
-                .toList();
-
-        if (listaMorosos.isEmpty()) {
-            throw new ElementoNoEncontrado(
-                    "Muy bien, no hay morosos a la vista"
-            );
-        }
-
-        return listaMorosos;
+        return socioRepository
+                .findSociosConCuotaPendiente(mes, anio, pageable)
+                .map(SocioMorosoResponseDto::of);
     }
 
 

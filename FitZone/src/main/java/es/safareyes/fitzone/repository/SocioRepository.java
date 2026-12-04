@@ -23,7 +23,7 @@ public interface SocioRepository extends JpaRepository<Socio, UUID>, JpaSpecific
     @EntityGraph(attributePaths = {"usuario", "plan"})
     Optional<Socio> findByDni(String dni);
     @EntityGraph(attributePaths = {"usuario", "plan"})
-    List<Socio> findByUsuario_NombreContainingIgnoreCase(String nombre);
+    Page<Socio> findByUsuario_NombreContainingIgnoreCase(String nombre, Pageable pageable);
     boolean existsByEmailIgnoreCase(String email);
 
     boolean existsByDni(String dni);
@@ -38,18 +38,29 @@ public interface SocioRepository extends JpaRepository<Socio, UUID>, JpaSpecific
 
     boolean existsByTelefonoAndIdNot(String telefono, UUID id);
 
-    @EntityGraph(attributePaths = {"cuotas", "plan", "usuario"})
+    /**
+     * Socios con la cuota de ese mes pendiente.
+     * Las cuotas (colección) no se cargan aquí porque Hibernate no puede paginar
+     * en la base de datos con un JOIN FETCH de una colección; se cargan después
+     * dentro de la transacción del servicio.
+     */
+    @EntityGraph(attributePaths = {"plan", "usuario"})
     @Query("""
-        SELECT DISTINCT c.socio
-        FROM Cuota c
-        JOIN c.socio s
-        WHERE c.mes = :mes
-          AND c.anio = :anio
-          AND c.estadoCuota = EstadoCuota.PENDIENTE
+        SELECT s
+        FROM Socio s
+        WHERE EXISTS (
+            SELECT c.id
+            FROM Cuota c
+            WHERE c.socio = s
+              AND c.mes = :mes
+              AND c.anio = :anio
+              AND c.estadoCuota = es.safareyes.fitzone.model.EstadoCuota.PENDIENTE
+        )
         """)
-    List<Socio> findSociosConCuotaPendiente(
+    Page<Socio> findSociosConCuotaPendiente(
             @Param("mes") Integer mes,
-            @Param("anio") Integer anio
+            @Param("anio") Integer anio,
+            Pageable pageable
     );
 
     @EntityGraph(attributePaths = {"plan"})
@@ -61,6 +72,10 @@ public interface SocioRepository extends JpaRepository<Socio, UUID>, JpaSpecific
     @EntityGraph(attributePaths = {"usuario", "plan"})
     @Override
     List<Socio> findAll();
+
+    @EntityGraph(attributePaths = {"usuario", "plan"})
+    @Override
+    Page<Socio> findAll(Pageable pageable);
 
     @Query("""
     SELECT s

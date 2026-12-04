@@ -1,5 +1,8 @@
 package es.safareyes.fitzone.controller;
 
+import org.springframework.data.web.PageableDefault;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Page;
 import es.safareyes.fitzone.dto.UsuarioResponseDto;
 import es.safareyes.fitzone.service.UsuarioService;
 import lombok.RequiredArgsConstructor;
@@ -18,12 +21,11 @@ public class UsuarioController {
     private final UsuarioService usuarioService;
 
     @GetMapping("/listar")
-    public ResponseEntity<List<UsuarioResponseDto>> listarUsuarios() {
+    public ResponseEntity<Page<UsuarioResponseDto>> listarUsuarios(
+            @PageableDefault(size = 10) Pageable pageable
+    ) {
         return ResponseEntity.ok(
-                usuarioService.findAll()
-                        .stream()
-                        .map(UsuarioResponseDto::of)
-                        .toList()
+                usuarioService.findAll(pageable).map(UsuarioResponseDto::of)
         );
     }
 }

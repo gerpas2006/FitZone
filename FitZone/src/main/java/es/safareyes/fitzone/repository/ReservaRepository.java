@@ -1,5 +1,8 @@
 package es.safareyes.fitzone.repository;
 
+import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Page;
 import es.safareyes.fitzone.model.Reserva;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -20,7 +23,9 @@ public interface ReservaRepository extends JpaRepository<Reserva, UUID> {
 
     boolean existsBySocioIdAndActividadId(UUID socioId, UUID actividadId);
 
-    List<Reserva> findBySocioIdOrderByActividadFechaHoraAsc(UUID socioId);
+    /** Reservas del socio, de la más reciente a la más antigua: las futuras salen en la primera página. */
+    @EntityGraph(attributePaths = {"actividad"})
+    Page<Reserva> findBySocioIdOrderByActividadFechaHoraDesc(UUID socioId, Pageable pageable);
 
     @Query("""
             SELECT COUNT(r)

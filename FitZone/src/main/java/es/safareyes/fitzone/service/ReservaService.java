@@ -1,5 +1,7 @@
 package es.safareyes.fitzone.service;
 
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Page;
 import es.safareyes.fitzone.dto.CrearReservaRequest;
 import es.safareyes.fitzone.dto.ReservaResponseDto;
 import es.safareyes.fitzone.model.Actividad;
@@ -75,7 +77,7 @@ public class ReservaService {
     // con spring.jpa.open-in-view=false, reserva.getActividad() es un proxy LAZY y sin
     // transacción lanza LazyInitializationException (error 500).
     @Transactional
-    public List<ReservaResponseDto> listarMisReservas(Usuario usuario) {
+    public Page<ReservaResponseDto> listarMisReservas(Usuario usuario, Pageable pageable) {
         Socio socio = socioRepository
                 .findByUsuario_Id(usuario.getId())
                 .orElseThrow(() -> new ElementoNoEncontrado(
@@ -83,10 +85,8 @@ public class ReservaService {
                 ));
 
         return reservaRepository
-                .findBySocioIdOrderByActividadFechaHoraAsc(socio.getId())
-                .stream()
-                .map(ReservaResponseDto::of)
-                .toList();
+                .findBySocioIdOrderByActividadFechaHoraDesc(socio.getId(), pageable)
+                .map(ReservaResponseDto::of);
     }
 
     /**

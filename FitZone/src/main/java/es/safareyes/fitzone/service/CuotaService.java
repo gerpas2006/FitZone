@@ -1,5 +1,7 @@
 package es.safareyes.fitzone.service;
 
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Page;
 import es.safareyes.fitzone.dto.GenerarCuotasResponse;
 import es.safareyes.fitzone.dto.IngresosPorMesPlan;
 import es.safareyes.fitzone.model.*;
@@ -23,22 +25,12 @@ public class CuotaService {
     private final SocioRepository socioRepository;
 
 
-    @Transactional
-    public List<Cuota> listarMisCuotas(Usuario usuario) {
-        List<Cuota> lista = cuotaRepository.findBySocio_Usuario_Id(usuario.getId());
-        if (lista.isEmpty()){
-            throw new ElementoNoEncontrado("No tienes cuotas disponibles");
-        }
-        return lista;
+    public Page<Cuota> listarMisCuotas(Usuario usuario, Pageable pageable) {
+        return cuotaRepository.findBySocio_Usuario_Id(usuario.getId(), pageable);
     }
 
-    @Transactional
-    public List<Cuota> listarTodasLasCuotas(){
-        List<Cuota> lista = cuotaRepository.findAllWithSocioAndPlan();
-        if (lista.isEmpty()){
-            throw new ElementoNoEncontrado("No hay ninguna cuota registrada");
-        }
-        return lista.stream().limit(15).toList();
+    public Page<Cuota> listarTodasLasCuotas(Pageable pageable) {
+        return cuotaRepository.findAll(pageable);
     }
 
     @Transactional
@@ -140,10 +132,8 @@ public class CuotaService {
             cuotasCreadas++;
         }
 
-
-        if (cuotasCreadas == 0) {
-            throw new IllegalStateException("Ya están creadas las cuotas de este mes.");
-        }
+        // Si ya estaban todas creadas se devuelve 0 en vez de lanzar un error:
+        // una excepción aquí desharía (rollback) los socios marcados como INACTIVO.
         return new GenerarCuotasResponse(
                 mes,
                 anio,
@@ -153,11 +143,7 @@ public class CuotaService {
 
     }
 
-    public List<Cuota> buscarCuotaNombreSocio(String nombre){
-        List<Cuota> listaFiltrada = cuotaRepository.findBySocio_Usuario_NombreIgnoreCase(nombre);
-        if (listaFiltrada.isEmpty()){
-            throw new ElementoNoEncontrado("No se ha encontrado ninguna cuota a ese nombre");
-        }
-        return listaFiltrada;
+    public Page<Cuota> buscarCuotaNombreSocio(String nombre, Pageable pageable) {
+        return cuotaRepository.findBySocio_Usuario_NombreIgnoreCase(nombre, pageable);
     }
 }

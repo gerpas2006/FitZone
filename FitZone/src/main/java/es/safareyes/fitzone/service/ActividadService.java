@@ -1,5 +1,7 @@
 package es.safareyes.fitzone.service;
 
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Page;
 import es.safareyes.fitzone.dto.ActividadResponseDto;
 import es.safareyes.fitzone.dto.CrearActividadRequest;
 import es.safareyes.fitzone.model.Monitor;
@@ -27,32 +29,24 @@ public class ActividadService {
     private final MonitorRepository monitorRepository;
 
 
-    public List<ActividadResponseDto> actividadesDelDia(
-            LocalDate fecha
+    /** Actividades de un día con plazas libres. Si no hay ninguna devuelve una página vacía. */
+    public Page<ActividadResponseDto> actividadesDelDia(
+            LocalDate fecha,
+            Pageable pageable
     ) {
         LocalDateTime inicio = fecha.atStartOfDay();
-
         LocalDateTime fin = inicio.plusDays(1);
 
-        List<ActividadResponseDto> actividadesDisponibles =
-                actividadRepository.findActividadesDelDia(inicio, fin);
-
-        if (actividadesDisponibles.isEmpty()) {
-            throw new ElementoNoEncontrado(
-                    "No hay actividades libres para ese día"
-            );
-        }
-
-        return actividadesDisponibles;
+        return actividadRepository.findActividadesDelDia(inicio, fin, pageable);
     }
 
     /**
      * Lista las próximas actividades (desde ahora en adelante), ordenadas por fecha.
      * Es pública: la usan la página pública y el resto de pantallas como listado por defecto.
-     * Si no hay ninguna devuelve una lista vacía (no es un error).
+     * Si no hay ninguna devuelve una página vacía (no es un error).
      */
-    public List<ActividadResponseDto> proximasActividades() {
-        return actividadRepository.findProximasActividades(LocalDateTime.now());
+    public Page<ActividadResponseDto> proximasActividades(Pageable pageable) {
+        return actividadRepository.findProximasActividades(LocalDateTime.now(), pageable);
     }
 
     /**

@@ -1,5 +1,7 @@
 package es.safareyes.fitzone.repository;
 
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Page;
 import es.safareyes.fitzone.dto.ActividadResponseDto;
 import es.safareyes.fitzone.model.Actividad;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -14,7 +16,7 @@ import java.util.UUID;
 @Repository
 public interface ActividadRepository extends JpaRepository<Actividad, UUID> {
 
-    @Query("""
+    @Query(value = """
         SELECT new es.safareyes.fitzone.dto.ActividadResponseDto(
             a.id,
             a.nombre,
@@ -41,17 +43,25 @@ public interface ActividadRepository extends JpaRepository<Actividad, UUID> {
             m.id
         HAVING COUNT(r) < a.aforoMaximo
         ORDER BY a.fechaHora
+        """,
+        countQuery = """
+        SELECT COUNT(a)
+        FROM Actividad a
+        WHERE a.fechaHora >= :inicio
+          AND a.fechaHora < :fin
+          AND SIZE(a.reservas) < a.aforoMaximo
         """)
-    List<ActividadResponseDto> findActividadesDelDia(
+    Page<ActividadResponseDto> findActividadesDelDia(
             @Param("inicio") LocalDateTime inicio,
-            @Param("fin") LocalDateTime fin
+            @Param("fin") LocalDateTime fin,
+            Pageable pageable
     );
 
     /**
      * Próximas actividades: todas las que empiezan a partir de {@code desde},
      * ordenadas por fecha. Incluye también las completas (plazasDisponibles = 0).
      */
-    @Query("""
+    @Query(value = """
         SELECT new es.safareyes.fitzone.dto.ActividadResponseDto(
             a.id,
             a.nombre,
@@ -76,8 +86,16 @@ public interface ActividadRepository extends JpaRepository<Actividad, UUID> {
             a.aforoMaximo,
             m.id
         ORDER BY a.fechaHora
+        """,
+        countQuery = """
+        SELECT COUNT(a)
+        FROM Actividad a
+        WHERE a.fechaHora >= :desde
         """)
-    List<ActividadResponseDto> findProximasActividades(@Param("desde") LocalDateTime desde);
+    Page<ActividadResponseDto> findProximasActividades(
+            @Param("desde") LocalDateTime desde,
+            Pageable pageable
+    );
 
     /** Comprueba si ya existe una actividad con ese nombre (el nombre es único en la tabla). */
     boolean existsByNombreIgnoreCase(String nombre);

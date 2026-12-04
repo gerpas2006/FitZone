@@ -1,5 +1,8 @@
 package es.safareyes.fitzone.controller;
 
+import org.springframework.data.web.PageableDefault;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Page;
 import es.safareyes.fitzone.dto.ActividadResponseDto;
 import es.safareyes.fitzone.dto.CrearActividadRequest;
 import jakarta.validation.Valid;
@@ -29,23 +32,26 @@ public class ActividadController {
      * Próximas actividades (de ahora en adelante). Pública: no necesita token.
      */
     @GetMapping("/proximas")
-    public ResponseEntity<List<ActividadResponseDto>> listarProximasActividades() {
-        return ResponseEntity.ok(actividadService.proximasActividades());
+    public ResponseEntity<Page<ActividadResponseDto>> listarProximasActividades(
+            @PageableDefault(size = 10) Pageable pageable
+    ) {
+        return ResponseEntity.ok(actividadService.proximasActividades(pageable));
     }
 
     /**
      * Filtra las actividades con plazas libres de un día concreto. Pública.
      */
     @GetMapping("/disponibles")
-    public ResponseEntity<List<ActividadResponseDto>> buscarActividadesDisponibles(
+    public ResponseEntity<Page<ActividadResponseDto>> buscarActividadesDisponibles(
             @RequestParam(required = false) LocalDate fecha,
-            @RequestParam(required = false) LocalDateTime fechaHora
+            @RequestParam(required = false) LocalDateTime fechaHora,
+            @PageableDefault(size = 10) Pageable pageable
     ){
         if (fecha == null && fechaHora == null) {
             throw new IllegalArgumentException("Indica el parámetro fecha (yyyy-MM-dd)");
         }
         LocalDate dia = fecha != null ? fecha : fechaHora.toLocalDate();
-        return ResponseEntity.ok(actividadService.actividadesDelDia(dia));
+        return ResponseEntity.ok(actividadService.actividadesDelDia(dia, pageable));
     }
 
     /**

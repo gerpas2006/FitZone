@@ -1,5 +1,6 @@
 package es.safareyes.fitzone.controller;
 
+import org.springframework.data.domain.Page;
 import es.safareyes.fitzone.dto.AccesoResponseDto;
 import es.safareyes.fitzone.dto.AforoResponseDto;
 import es.safareyes.fitzone.dto.SocioDentroDto;
@@ -40,18 +41,19 @@ public class AccesoController {
         );
     }
     @GetMapping("/dentro")
-    public ResponseEntity<List<SocioDentroDto>> genteDentroGym() {
+    public ResponseEntity<Page<SocioDentroDto>> genteDentroGym(
+            @PageableDefault(size = 10) Pageable pageable
+    ) {
         return ResponseEntity.ok(
-                accesoService.obtenerSociosDentro()
-                        .stream()
+                accesoService.obtenerSociosDentro(pageable)
                         .map(acceso -> SocioDentroDto.of(acceso.getSocio()))
-                        .toList()
         );
     }
 
     @GetMapping("/reciente")
-    public ResponseEntity<List<AccesoResponseDto>> accesosRecientes(@PageableDefault(size = 10) Pageable pageable){
-        return ResponseEntity.ok(accesoService.obtenerAccesosRecientes(pageable)
-                .stream().map(AccesoResponseDto::of).toList());
+    public ResponseEntity<Page<AccesoResponseDto>> accesosRecientes(@PageableDefault(size = 10) Pageable pageable){
+        return ResponseEntity.ok(
+                accesoService.obtenerAccesosRecientes(pageable).map(AccesoResponseDto::of)
+        );
     }
 }

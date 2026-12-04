@@ -17,11 +17,14 @@ public class MatriculaValidaValidator
             return true;
         }
 
-        if (!matricula.matches("\\d{4}[BCDFGHJKLMNPRSTVWXYZ]{3}")) {
+        // Se admite en minúsculas: los servicios la guardan en mayúsculas
+        String valor = matricula.trim().toUpperCase();
+
+        if (!valor.matches("\\d{4}[BCDFGHJKLMNPRSTVWXYZ]{3}")) {
             return false;
         }
 
-        return matricula.substring(4)
+        return valor.substring(4)
                 .chars()
                 .allMatch(letra -> LETRAS_MATRICULA.indexOf(letra) >= 0);
     }

@@ -1,5 +1,8 @@
 package es.safareyes.fitzone.controller;
 
+import org.springframework.data.web.PageableDefault;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Page;
 import es.safareyes.fitzone.dto.CrearReservaRequest;
 import es.safareyes.fitzone.dto.ReservaResponseDto;
 import es.safareyes.fitzone.model.Reserva;
@@ -39,10 +42,11 @@ public class ReservaController {
     }
 
     @GetMapping("/mis-reservas")
-    public ResponseEntity<List<ReservaResponseDto>> listarMisReservas(
-            @AuthenticationPrincipal Usuario usuario
+    public ResponseEntity<Page<ReservaResponseDto>> listarMisReservas(
+            @AuthenticationPrincipal Usuario usuario,
+            @PageableDefault(size = 10) Pageable pageable
     ) {
-        return ResponseEntity.ok(reservaService.listarMisReservas(usuario));
+        return ResponseEntity.ok(reservaService.listarMisReservas(usuario, pageable));
     }
 
     /**
