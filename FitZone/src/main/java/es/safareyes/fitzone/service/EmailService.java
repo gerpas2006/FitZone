@@ -52,4 +52,37 @@ public class EmailService {
 
         mailSender.send(mensaje);
     }
+
+    /**
+     * Envía al socio la nueva contraseña generada al recuperar la contraseña.
+     *
+     * Lanza MailException si el correo no se puede enviar.
+     */
+    public void enviarNuevaPassword(
+            String email,
+            String nombre,
+            String username,
+            String password
+    ) {
+        SimpleMailMessage mensaje = new SimpleMailMessage();
+        mensaje.setFrom(remitente);
+        mensaje.setTo(email);
+        mensaje.setSubject("FitZone - Tu nueva contraseña");
+        mensaje.setText("""
+                Hola %s,
+
+                Hemos recibido una solicitud para recuperar tu contraseña. Estos son tus nuevos datos de acceso:
+
+                    Usuario:    %s
+                    Contraseña: %s
+
+                Tu contraseña anterior ya no es válida. Si no has sido tú quien lo ha solicitado,
+                avisa en recepción.
+
+                Un saludo,
+                El equipo de FitZone
+                """.formatted(nombre, username, password));
+
+        mailSender.send(mensaje);
+    }
 }

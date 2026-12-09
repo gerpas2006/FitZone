@@ -26,6 +26,8 @@ public interface SocioRepository extends JpaRepository<Socio, UUID>, JpaSpecific
     Page<Socio> findByUsuario_NombreContainingIgnoreCase(String nombre, Pageable pageable);
     boolean existsByEmailIgnoreCase(String email);
 
+    Optional<Socio> findByEmailIgnoreCase(String email);
+
     boolean existsByDni(String dni);
 
     boolean existsByMatricula(String matricula);

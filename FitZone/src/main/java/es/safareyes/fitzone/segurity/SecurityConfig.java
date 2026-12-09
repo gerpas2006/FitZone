@@ -80,7 +80,8 @@ public class SecurityConfig {
                         // Login y control de acceso sin autenticación
                         .requestMatchers(
                                 HttpMethod.POST,
-                                "/api/v1/auth/login"
+                                "/api/v1/auth/login",
+                                "/api/v1/auth/recuperar-password"
                         ).permitAll()
 
                         .requestMatchers(

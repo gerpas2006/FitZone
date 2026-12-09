@@ -17,6 +17,7 @@ import es.safareyes.fitzone.repository.SocioRepository;
 import es.safareyes.fitzone.repository.UsuarioRepository;
 import es.safareyes.fitzone.segurity.auth.dto.JwtUserResponse;
 import es.safareyes.fitzone.segurity.auth.dto.LoginRequest;
+import es.safareyes.fitzone.segurity.auth.dto.RecuperarPasswordRequest;
 import es.safareyes.fitzone.segurity.auth.dto.RegisterSocioRequest;
 import es.safareyes.fitzone.segurity.auth.dto.RegisterUsuarioRequest;
 import es.safareyes.fitzone.segurity.jwt.JwtAccessTokenService;
@@ -194,6 +195,46 @@ public class AuthService {
                 .roles(user.getRol())
                 .token(token)
                 .build();
+    }
+
+    /**
+     * Recupera la contraseña de un socio a partir de su email.
+     *
+     * Comprueba que el email existe, genera una contraseña aleatoria nueva, la guarda
+     * cifrada y se la envía por correo. Si el correo no se puede enviar, se hace rollback
+     * y el socio conserva su contraseña anterior.
+     */
+    @Transactional
+    public void recuperarPassword(RecuperarPasswordRequest request) {
+        Socio socio = socioRepository.findByEmailIgnoreCase(request.email().trim())
+                .orElseThrow(() -> new ElementoNoEncontrado(
+                        "No existe ningún socio registrado con ese email"
+                ));
+
+        Usuario usuario = socio.getUsuario();
+        if (usuario == null) {
+            throw new ElementoNoEncontrado(
+                    "El socio con ese email no tiene un usuario asociado"
+            );
+        }
+
+        String passwordGenerada = generadorPassword.generar();
+        usuario.setPassword(passwordEncoder.encode(passwordGenerada));
+        usuarioRepository.save(usuario);
+
+        try {
+            emailService.enviarNuevaPassword(
+                    socio.getEmail(),
+                    usuario.getNombre(),
+                    usuario.getUsername(),
+                    passwordGenerada
+            );
+        } catch (MailException e) {
+            throw new ResponseStatusException(
+                    HttpStatus.SERVICE_UNAVAILABLE,
+                    "No se ha podido enviar el correo con la nueva contraseña. Inténtalo de nuevo más tarde."
+            );
+        }
     }
 
     private void validarUsernameDisponible(String username) {

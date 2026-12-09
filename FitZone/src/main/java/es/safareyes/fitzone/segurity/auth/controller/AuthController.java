@@ -3,6 +3,7 @@ package es.safareyes.fitzone.segurity.auth.controller;
 import es.safareyes.fitzone.dto.UsuarioResponseDto;
 import es.safareyes.fitzone.segurity.auth.dto.JwtUserResponse;
 import es.safareyes.fitzone.segurity.auth.dto.LoginRequest;
+import es.safareyes.fitzone.segurity.auth.dto.RecuperarPasswordRequest;
 import es.safareyes.fitzone.segurity.auth.dto.RegisterSocioRequest;
 import es.safareyes.fitzone.segurity.auth.dto.RegisterUsuarioRequest;
 import es.safareyes.fitzone.segurity.auth.service.AuthService;
@@ -11,6 +12,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/v1/auth")
@@ -52,5 +55,15 @@ public class AuthController {
                                 authService.registerUsuario(request)
                         )
                 );
+    }
+
+    @PostMapping("/recuperar-password")
+    public ResponseEntity<Map<String, String>> recuperarPassword(
+            @Valid @RequestBody RecuperarPasswordRequest request
+    ) {
+        authService.recuperarPassword(request);
+        return ResponseEntity.ok(
+                Map.of("message", "Te hemos enviado un correo con tu nueva contraseña")
+        );
     }
 }
