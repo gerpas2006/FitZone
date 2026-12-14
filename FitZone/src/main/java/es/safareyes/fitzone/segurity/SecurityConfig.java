@@ -1,5 +1,6 @@
 package es.safareyes.fitzone.segurity;
 
+import es.safareyes.fitzone.integracion.security.ApiKeyFilter;
 import es.safareyes.fitzone.model.Rol;
 import es.safareyes.fitzone.model.Usuario;
 import es.safareyes.fitzone.repository.UsuarioRepository;
@@ -8,8 +9,10 @@ import es.safareyes.fitzone.segurity.error.JwtAuthenticationEntryPoint;
 import es.safareyes.fitzone.segurity.jwt.JwtAuthenticationFilter;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.AuthenticationProvider;
@@ -41,7 +44,52 @@ public class SecurityConfig {
     private final JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint;
     private final JwtAccessDeniedHandler jwtAccessDeniedHandler;
 
+    /**
+     * ApiKeyFilter está anotado con @Component, así que Spring Boot lo registraría
+     * también como filtro GLOBAL del servlet (para todas las rutas). Eso es un
+     * problema: en rutas que NO son de integración se ejecutaría tras la cadena JWT
+     * y, al no venir X-API-KEY, haría clearContext() borrando la autenticación del
+     * socio (principal null -> NPE). Con esto desactivamos ese registro global;
+     * el filtro se sigue usando solo dentro de la cadena de integración.
+     */
     @Bean
+    FilterRegistrationBean<ApiKeyFilter> apiKeyFilterRegistration(ApiKeyFilter filtro) {
+        FilterRegistrationBean<ApiKeyFilter> registro = new FilterRegistrationBean<>(filtro);
+        registro.setEnabled(false);
+        return registro;
+    }
+
+    /**
+     * Cadena de INTEGRACIÓN (contrato entre APIs). Va la PRIMERA porque
+     * FilterChainProxy se queda con la primera que encaja: /api/v1/integracion/**
+     * también encajaría con /api/** y acabaría pidiendo un JWT. De lo más concreto
+     * a lo más general. Se protege con la cabecera X-API-KEY, no con JWT.
+     */
+    @Bean
+    @Order(1)
+    SecurityFilterChain cadenaIntegracion(HttpSecurity http,
+                                          ApiKeyFilter apiKeyFilter) throws Exception {
+        return http
+                .securityMatcher("/api/v1/integracion/**")
+                .csrf(csrf -> csrf.disable())
+                .cors(AbstractHttpConfigurer::disable)
+                .httpBasic(AbstractHttpConfigurer::disable)
+                .formLogin(AbstractHttpConfigurer::disable)
+                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(auth -> auth.anyRequest().hasRole("INTEGRACION"))
+                .addFilterBefore(apiKeyFilter, UsernamePasswordAuthenticationFilter.class)
+                // Clave que falta o no vale -> 401 (no 403), tanto si llega anónimo
+                // como si la autorización lo rechaza. Es lo que pide el contrato.
+                .exceptionHandling(ex -> ex
+                        .authenticationEntryPoint((req, res, e) ->
+                                res.sendError(401, "Falta la clave de API o no es válida"))
+                        .accessDeniedHandler((req, res, e) ->
+                                res.sendError(401, "Falta la clave de API o no es válida")))
+                .build();
+    }
+
+    @Bean
+    @Order(2)
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
                 .httpBasic(basic -> basic.disable())

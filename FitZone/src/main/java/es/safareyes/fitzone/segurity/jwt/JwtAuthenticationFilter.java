@@ -56,14 +56,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
             }
 
-            filterChain.doFilter(request, response);
-
-
         } catch (JwtException ex) {
-            throw new RuntimeException(ex);
+            // Token inválido, mal formado o caducado: no autenticamos.
+            // La cadena de seguridad responderá 401 a través del entry point,
+            // en lugar de reventar con un 500.
+            SecurityContextHolder.clearContext();
         }
 
-
+        filterChain.doFilter(request, response);
     }
 
     private String getJwtAccessTokenFromRequest(HttpServletRequest request) {

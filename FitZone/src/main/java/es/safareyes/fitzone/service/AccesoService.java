@@ -1,9 +1,12 @@
 package es.safareyes.fitzone.service;
 
 import org.springframework.data.domain.Page;
+import es.safareyes.fitzone.dto.AccesoIntegracionResponseDto;
 import es.safareyes.fitzone.dto.AccesoResponseDto;
 import es.safareyes.fitzone.dto.AforoResponseDto;
 import es.safareyes.fitzone.exception.ElementoNoEncontrado;
+import es.safareyes.fitzone.integracion.dto.ResultadoIntegracion;
+import es.safareyes.fitzone.integracion.service.BonificacionParkingService;
 import es.safareyes.fitzone.model.Acceso;
 import es.safareyes.fitzone.model.Estado;
 import es.safareyes.fitzone.model.EstadoCuota;
@@ -36,10 +39,11 @@ public class AccesoService {
     private final AccesoRepository accesoRepository;
     private final SocioRepository socioRepository;
     private final CuotaRepository cuotaRepository;
+    private final BonificacionParkingService bonificacionParkingService;
 
 
     @Transactional
-    public Acceso tornoEntrada(String dni) {
+    public AccesoIntegracionResponseDto tornoEntrada(String dni) {
         // Sin un socio registrado no se puede guardar el intento.
         Socio socio = socioRepository.findByDni(normalizarDni(dni))
                 .orElseThrow(() -> new ElementoNoEncontrado(
@@ -58,14 +62,29 @@ public class AccesoService {
         if (motivo != null) {
             // Conserva el motivo para que el rechazo quede explicado.
             acceso.setMotivoRechazo(motivo);
-            // También se guarda el intento rechazado en el historial.
-            return accesoRepository.save(acceso);
+            // También se guarda el intento rechazado en el historial. No se integra.
+            Acceso guardado = accesoRepository.save(acceso);
+            return AccesoIntegracionResponseDto.of(guardado,
+                    ResultadoIntegracion.noAplica("PARKCONTROL", "El acceso no fue permitido"));
         }
 
         acceso.setResultado(true);
         acceso.setMotivoRechazo(null);
 
-        return accesoRepository.save(acceso);
+        // El acceso se registra SIEMPRE, antes de salir a la red.
+        Acceso guardado = accesoRepository.save(acceso);
+
+        // Acceso PERMITIDO: pedimos a ParkControl la hora gratis de gimnasio.
+        // Pase lo que pase al otro lado, la entrada ya está registrada.
+        ResultadoIntegracion integracion =
+                bonificacionParkingService.bonificar(socio, guardado.getId());
+
+        if (integracion.aplicado()) {
+            guardado.setBonificacionParkingAplicada(true);
+            guardado = accesoRepository.save(guardado);
+        }
+
+        return AccesoIntegracionResponseDto.of(guardado, integracion);
     }
 
     private String motivoRechazo(Socio socio) {

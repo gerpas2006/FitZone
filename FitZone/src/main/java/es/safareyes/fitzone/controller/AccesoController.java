@@ -1,6 +1,7 @@
 package es.safareyes.fitzone.controller;
 
 import org.springframework.data.domain.Page;
+import es.safareyes.fitzone.dto.AccesoIntegracionResponseDto;
 import es.safareyes.fitzone.dto.AccesoResponseDto;
 import es.safareyes.fitzone.dto.AforoResponseDto;
 import es.safareyes.fitzone.dto.SocioDentroDto;
@@ -21,9 +22,9 @@ public class AccesoController {
     private final AccesoService accesoService;
 
     @PostMapping("/entrada/{dni}")
-    public ResponseEntity<AccesoResponseDto> tornoEntrada(@PathVariable String dni) {
+    public ResponseEntity<AccesoIntegracionResponseDto> tornoEntrada(@PathVariable String dni) {
         return ResponseEntity.ok(
-                AccesoResponseDto.of(accesoService.tornoEntrada(dni))
+                accesoService.tornoEntrada(dni)
         );
     }
 

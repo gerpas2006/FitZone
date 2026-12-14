@@ -21,7 +21,7 @@
   "variable": [
     {
       "key": "baseUrl",
-      "value": "http://localhost:8080"
+      "value": "http://localhost:8082"
     },
     {
       "key": "adminUser",
@@ -150,6 +150,18 @@
     {
       "key": "dniTmp",
       "value": ""
+    },
+    {
+      "key": "fitApiKey",
+      "value": "fit-4b61ce70a9d2"
+    },
+    {
+      "key": "dniInexistente",
+      "value": "00000001R"
+    },
+    {
+      "key": "dniLetraMala",
+      "value": "12345678A"
     }
   ],
   "item": [
@@ -4732,6 +4744,229 @@
                 "exec": [
                   "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
                   "pm.test(\"ACTIVO\", () => pm.expect(pm.response.json().estado).to.eql(\"ACTIVO\"));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "09 - Integración entre APIs (Fase 5)",
+      "description": "Fase 5. FitZone (puerto 8082).\n\nEXPONGO (contrato B): GET /api/v1/integracion/socios/{dni}/estado, protegido con X-API-KEY. Lo consume CoffeeStation.\n\nCONSUMO (contrato C): al entrar un socio con matrícula, FitZone pide a ParkControl la hora gratis y mete el bloque `integracion` en la respuesta del torno.\n\nRequisitos: ejecutar antes las carpetas 00-02 (crean el socio en {{socioDni}}). Para ver los cuatro desenlaces del consumo, arranca la app con el perfil mock:\n  ./mvnw spring-boot:run -Dspring-boot.run.profiles=mock",
+      "item": [
+        {
+          "name": "Estado socio SIN X-API-KEY (401)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/integracion/socios/{{socioDni}}/estado",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "integracion",
+                "socios",
+                "{{socioDni}}",
+                "estado"
+              ]
+            },
+            "description": "Sin la cabecera X-API-KEY el ApiKeyFilter no autentica y la cadena de integración responde 401 (no 403).",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Estado socio OK (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-KEY",
+                "value": "{{fitApiKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/integracion/socios/{{socioDni}}/estado",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "integracion",
+                "socios",
+                "{{socioDni}}",
+                "estado"
+              ]
+            },
+            "description": "DNI de un socio existente ({{socioDni}}, creado en la carpeta 02). Devuelve solo dni, socioActivo, cuotaAlCorriente y plan.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"socioActivo es booleano\", () => pm.expect(j.socioActivo).to.be.a(\"boolean\"));",
+                  "pm.test(\"cuotaAlCorriente es booleano\", () => pm.expect(j.cuotaAlCorriente).to.be.a(\"boolean\"));",
+                  "pm.test(\"Devuelve el mismo DNI\", () => pm.expect(j.dni).to.eql(pm.collectionVariables.get(\"socioDni\")));",
+                  "pm.test(\"Minimización: no viajan datos personales\", () => {",
+                  "  pm.expect(j).to.not.have.property(\"email\");",
+                  "  pm.expect(j).to.not.have.property(\"telefono\");",
+                  "  pm.expect(j).to.not.have.property(\"nombre\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Estado socio inexistente (404)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-KEY",
+                "value": "{{fitApiKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/integracion/socios/{{dniInexistente}}/estado",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "integracion",
+                "socios",
+                "{{dniInexistente}}",
+                "estado"
+              ]
+            },
+            "description": "DNI con formato y letra correctos pero que no está en la BD. 404 NO es un error: significa 'ese DNI no es socio'.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Estado socio DNI mal formado (400)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-KEY",
+                "value": "{{fitApiKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/integracion/socios/{{dniLetraMala}}/estado",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "integracion",
+                "socios",
+                "{{dniLetraMala}}",
+                "estado"
+              ]
+            },
+            "description": "DNI con la letra cambiada (12345678A; la correcta sería Z). Falla la validación de formato -> 400.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Entrada del torno con bloque integracion (consumo, perfil mock)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/acceso/entrada/{{socioDni}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "acceso",
+                "entrada",
+                "{{socioDni}}"
+              ]
+            },
+            "description": "Entrada normal al torno. La respuesta ahora lleva, además de los campos de siempre, el bloque `integracion` con el resultado de pedir la bonificación a ParkControl.\n\nEl desenlace depende del estado del acceso y de la matrícula del socio (con perfil mock):\n  acceso DENEGADO -> NO_APLICA\n  matrícula que empieza por 0 -> RECHAZADO (404 sin ticket)\n  matrícula que empieza por 5 -> NO_DISPONIBLE (500)\n  matrícula que empieza por 9 -> NO_DISPONIBLE (timeout 3 s)\n  socio sin matrícula -> NO_APLICA\n  resto -> OK (60 minutos)\n\nPase lo que pase, el acceso se registra igual.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenRecepcion}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"La respuesta trae el bloque integracion\", () => pm.expect(j).to.have.property(\"integracion\"));",
+                  "const estados = [\"OK\", \"NO_APLICA\", \"RECHAZADO\", \"NO_DISPONIBLE\"];",
+                  "pm.test(\"El estado es uno de los cuatro desenlaces\", () => pm.expect(estados).to.include(j.integracion.estado));",
+                  "pm.test(\"El servicio integrado es PARKCONTROL\", () => pm.expect(j.integracion.servicio).to.eql(\"PARKCONTROL\"));",
+                  "// La operación de negocio se completa siempre (el acceso queda registrado).",
+                  "pm.test(\"El acceso se registra (trae id y estadoAcceso)\", () => { pm.expect(j).to.have.property(\"id\"); pm.expect(j).to.have.property(\"estadoAcceso\"); });"
                 ]
               }
             }

@@ -87,4 +87,21 @@ public interface CuotaRepository extends JpaRepository<Cuota, UUID> {
     Optional<Cuota> findWithSocioAndPlanById(@Param("id") UUID id);
 
     boolean existsByMesAndAnio(Integer mes, Integer anio);
+
+    /**
+     * Cuenta las cuotas PENDIENTE de un socio cuyo mes ya venció (meses anteriores
+     * al actual). La cuota del mes en curso no cuenta como morosidad. Cero = al corriente.
+     */
+    @Query("""
+        SELECT COUNT(c)
+        FROM Cuota c
+        WHERE c.socio.id = :socioId
+          AND c.estadoCuota = es.safareyes.fitzone.model.EstadoCuota.PENDIENTE
+          AND (c.anio < :anio OR (c.anio = :anio AND c.mes < :mes))
+        """)
+    long contarCuotasVencidasPendientes(
+            @Param("socioId") UUID socioId,
+            @Param("anio") Integer anio,
+            @Param("mes") Integer mes
+    );
 }
